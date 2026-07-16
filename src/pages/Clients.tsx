@@ -1,6 +1,6 @@
 import { useState } from "react";
 // import { Button } from "@/components/ui/button";
-import { Send, Inbox } from "lucide-react";
+import { Inbox } from "lucide-react";
 import { AppTable } from "@/components/shared/AppTable";
 import { useGetClientsByOwnerEmailQuery, useGetClientsByDepartmentServicesQuery, useGetClientsByDepartmentHeadOwnersQuery } from "@/hooks/api/useClientQueries";
 import { useAuthStore } from "@/stores/auth";
@@ -13,7 +13,6 @@ import { useGetTableFilterOptionsQuery } from "@/hooks/queries/filterQueries";
 import type { Client } from "@/types";
 import { clientColumns as columns } from "@/constants/clientConstants";
 import { openModal } from "@/stores/modalStore";
-import { RaiseRequestModal } from "@/components/features/Referrals/RaiseRequestModal";
 import { DHRequestsModal } from "@/components/features/Referrals/DHRequestsModal";
 import { useGetPendingRequestCountQuery } from "@/hooks/api/useReferralRequestQueries";
 
@@ -28,7 +27,9 @@ export default function Clients() {
 
     // Referral-request access controls:
     // - A department head (or super/IT admin) reviews requests → "Requests" button.
-    // - Regular (non-DH) staff raise requests → "Raise a Request" button.
+    // - Regular (non-DH) staff — "team members" — are VIEW-ONLY: they can browse their
+    //   department head's clients (where the DH is first or second owner) and their
+    //   department clients, but they cannot raise referral requests.
     const isDeptHead = !!currentUser?.isDepartmentHead || userRole === "SUPER_ADMIN" || userRole === "IT_ADMIN";
     const isRegularStaff = userRole === "STAFF" && !currentUser?.isDepartmentHead;
 
@@ -167,7 +168,7 @@ export default function Clients() {
                     >
                         DH Clients
                     </button>
-                    {visibilityEnabled && (
+                    {(visibilityEnabled || isRegularStaff) && (
                         <button
                             onClick={() => setActiveTab("clients_by_service")}
                             className={`rounded-full px-6 transition-all text-sm font-medium ${activeTab === "clients_by_service"
@@ -182,15 +183,8 @@ export default function Clients() {
 
                 {/* Referral-request actions */}
                 <div className="flex items-center gap-2">
-                    {isRegularStaff && (
-                        <button
-                            onClick={() => openModal(<RaiseRequestModal />, "Raise a Request", "", "560px")}
-                            className="inline-flex items-center gap-2 h-11 px-5 rounded-full text-sm font-semibold text-white bg-gradient-to-r from-[#2B87C2] to-[#73C14F] shadow-md hover:opacity-95 transition-all"
-                        >
-                            <Send className="w-4 h-4" />
-                            Raise a Request
-                        </button>
-                    )}
+                    {/* Team members (regular, non-DH staff) are view-only — no "Raise a Request".
+                        Only department heads / admins get the referral review queue below. */}
                     {isDeptHead && (
                         <button
                             onClick={() => openModal(<DHRequestsModal />, "Referral Requests", "", "640px")}
