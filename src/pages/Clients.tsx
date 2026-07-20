@@ -1,6 +1,5 @@
 import { useState } from "react";
 // import { Button } from "@/components/ui/button";
-import { Inbox } from "lucide-react";
 import { AppTable } from "@/components/shared/AppTable";
 import { useGetClientsByOwnerEmailQuery, useGetClientsByDepartmentServicesQuery, useGetClientsByDepartmentHeadOwnersQuery } from "@/hooks/api/useClientQueries";
 import { useAuthStore } from "@/stores/auth";
@@ -12,9 +11,6 @@ import { useTableState } from "@/hooks/useTableState";
 import { useGetTableFilterOptionsQuery } from "@/hooks/queries/filterQueries";
 import type { Client } from "@/types";
 import { clientColumns as columns } from "@/constants/clientConstants";
-import { openModal } from "@/stores/modalStore";
-import { DHRequestsModal } from "@/components/features/Referrals/DHRequestsModal";
-import { useGetPendingRequestCountQuery } from "@/hooks/api/useReferralRequestQueries";
 
 
 // Mock user role & department for now - In real app, get from AuthContext
@@ -25,16 +21,11 @@ export default function Clients() {
     const { currentUser, userRole } = useAuthStore();
     const { data: configData } = useGetConfigQuery("staff_client_visibility_by_service");
 
-    // Referral-request access controls:
-    // - A department head (or super/IT admin) reviews requests → "Requests" button.
-    // - Regular (non-DH) staff — "team members" — are VIEW-ONLY: they can browse their
-    //   department head's clients (where the DH is first or second owner) and their
-    //   department clients, but they cannot raise referral requests.
-    const isDeptHead = !!currentUser?.isDepartmentHead || userRole === "SUPER_ADMIN" || userRole === "IT_ADMIN";
+    // Referral requests are disabled on this branch: nobody can raise one, and there is
+    // no review queue in the UI. Regular (non-DH) staff — "team members" — are VIEW-ONLY:
+    // they can browse their department head's clients (where the DH is first or second
+    // owner) and their department clients.
     const isRegularStaff = userRole === "STAFF" && !currentUser?.isDepartmentHead;
-
-    const { data: pendingCountData } = useGetPendingRequestCountQuery({ enabled: isDeptHead });
-    const pendingCount = pendingCountData?.data?.pending || 0;
 
     const { state, updateState } = useTableState();
 
@@ -177,26 +168,6 @@ export default function Clients() {
                                 }`}
                         >
                             Department Clients
-                        </button>
-                    )}
-                </div>
-
-                {/* Referral-request actions */}
-                <div className="flex items-center gap-2">
-                    {/* Team members (regular, non-DH staff) are view-only — no "Raise a Request".
-                        Only department heads / admins get the referral review queue below. */}
-                    {isDeptHead && (
-                        <button
-                            onClick={() => openModal(<DHRequestsModal />, "Referral Requests", "", "640px")}
-                            className="relative inline-flex items-center gap-2 h-11 px-5 rounded-full text-sm font-semibold text-[#2B87C2] bg-white border border-[#2B87C2]/30 shadow-sm hover:bg-[#2B87C2]/5 transition-all"
-                        >
-                            <Inbox className="w-4 h-4" />
-                            Requests
-                            {pendingCount > 0 && (
-                                <span className="ml-1 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold text-white bg-red-500">
-                                    {pendingCount}
-                                </span>
-                            )}
                         </button>
                     )}
                 </div>

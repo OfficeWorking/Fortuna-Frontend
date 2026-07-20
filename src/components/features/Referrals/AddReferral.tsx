@@ -11,7 +11,6 @@ import {
     resetForm
 } from "@/stores/referralStore";
 import { useGetClientsByOwnerEmailQuery, fetchClientByExactEmailQuery } from "@/hooks/api/useClientQueries";
-import { useGetApprovedReferralClientsQuery } from "@/hooks/api/useReferralRequestQueries";
 import { useGetAllDepartmentsQuery } from "@/hooks/queries/departmentQueries";
 import { useGetServicesByDepartmentIdQuery } from "@/hooks/queries/serviceQueries";
 import { useEffect, useState } from "react";
@@ -52,28 +51,9 @@ export function AddReferral({ prepopulatedData, isMandatoryFlow: propIsMandatory
     // Derived filtered clients from search results (this replaces the global search)
     const filteredClients = searchResultsData?.clients || [];
 
-    // 3. Clients this staff member was approved to refer (via a referral request that
-    // their department head approved). These are folded into "My Clients" so they can
-    // be selected here even though the user does not own them.
-    const { data: approvedClientsData } = useGetApprovedReferralClientsQuery();
-    const approvedClients = approvedClientsData?.data?.clients || [];
-
-    // Merge owned + approved clients, de-duplicating by id then email so an approved
-    // client that also happens to be owned isn't listed twice.
+    // 3. Clients this staff member owns. Referral requests are removed on this branch,
+    // so there is no longer an "approved to refer" set to fold in here.
     const ownedClients = myClientsData?.clients || [];
-    const mergedMyClients = (() => {
-        const seen = new Set<string>();
-        const result: any[] = [];
-        for (const c of [...ownedClients, ...approvedClients]) {
-            const idKey = c?.id ? `id:${String(c.id).toLowerCase()}` : "";
-            const emailKey = c?.email ? `email:${String(c.email).toLowerCase()}` : "";
-            if ((idKey && seen.has(idKey)) || (emailKey && seen.has(emailKey))) continue;
-            if (idKey) seen.add(idKey);
-            if (emailKey) seen.add(emailKey);
-            result.push(c);
-        }
-        return result;
-    })();
 
     // Fetch up to 100 departments to ensure we get all active ones for the dropdown, bypassing default limit of 10
     const { data: departmentsData, isLoading: isDepartmentsLoading } = useGetAllDepartmentsQuery({ limit: 100, page: 1 } as any);
@@ -207,7 +187,7 @@ export function AddReferral({ prepopulatedData, isMandatoryFlow: propIsMandatory
                         searchQuery={searchQuery}
                         setSearchQuery={setSearchQuery}
                         filteredClients={filteredClients}
-                        myClients={mergedMyClients}
+                        myClients={ownedClients}
                         selectedClient={selectedClient}
                         setSelectedClient={setSelectedClient}
                     />
