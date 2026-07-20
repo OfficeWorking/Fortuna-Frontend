@@ -113,7 +113,8 @@ export default function Clients() {
 }
 
 function HubspotDealsTab() {
-    const { state, updateState } = useTableState();
+    // Default to A–Z by contact name; clicking a column header overrides it.
+    const { state, updateState } = useTableState(10, { sortBy: "fullName", sortOrder: "asc" });
     const { data: response, isLoading, isFetching } = useGetAllClientDealsQuery(state);
     const clients = response?.clients || [];
     const pagination = response?.pagination;
@@ -196,7 +197,8 @@ function HubspotDealsTab() {
 }
 
 function AllClientsTab() {
-    const { state, updateState } = useTableState();
+    // Default to A–Z by full name; clicking a column header overrides it.
+    const { state, updateState } = useTableState(10, { sortBy: "fullName", sortOrder: "asc" });
     const { data: response, isLoading, isFetching } = useGetAllClientsQuery(state);
     const clients = response?.clients || [];
     const pagination = response?.pagination;

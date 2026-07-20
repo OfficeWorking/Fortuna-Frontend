@@ -21,7 +21,8 @@ import { useTableState } from "@/hooks/useTableState";
 
 
 export default function Staff() {
-    const { state, updateState } = useTableState();
+    // Default the list to A–Z by name; clicking a column header still overrides it.
+    const { state, updateState } = useTableState(10, { sortBy: "fullName", sortOrder: "asc" });
     const { data: queryResponse, isPending, isFetching, refetch: manualRefetch } = useGetAllStaffQuery(state);
 
     const fetchFullData = async () => {

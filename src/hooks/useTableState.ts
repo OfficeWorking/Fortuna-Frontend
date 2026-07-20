@@ -10,8 +10,16 @@ export interface TableStateParams {
   filters: Record<string, string>;
 }
 
-export function useTableState(defaultLimit = 10) {
+export function useTableState(
+  defaultLimit = 10,
+  defaultSort?: { sortBy?: string; sortOrder?: "asc" | "desc" }
+) {
   const [searchParams, setSearchParams] = useSearchParams();
+
+  // Pull these out as primitives so the memo below isn't invalidated on every
+  // render just because the caller passed a fresh `defaultSort` object literal.
+  const defaultSortBy = defaultSort?.sortBy ?? "";
+  const defaultSortOrder = defaultSort?.sortOrder ?? "desc";
 
   const state = useMemo((): TableStateParams => {
     const filters: Record<string, string> = {};
@@ -25,11 +33,11 @@ export function useTableState(defaultLimit = 10) {
       page: Number(searchParams.get("page")) || 1,
       limit: Number(searchParams.get("limit")) || defaultLimit,
       search: searchParams.get("search") || "",
-      sortBy: searchParams.get("sortBy") || "",
-      sortOrder: (searchParams.get("sortOrder") as "asc" | "desc") || "desc",
+      sortBy: searchParams.get("sortBy") || defaultSortBy,
+      sortOrder: (searchParams.get("sortOrder") as "asc" | "desc") || defaultSortOrder,
       filters,
     };
-  }, [searchParams, defaultLimit]);
+  }, [searchParams, defaultLimit, defaultSortBy, defaultSortOrder]);
 
   const updateState = useCallback(
     (updates: Partial<TableStateParams>) => {

@@ -27,7 +27,8 @@ export default function Clients() {
     // owner) and their department clients.
     const isRegularStaff = userRole === "STAFF" && !currentUser?.isDepartmentHead;
 
-    const { state, updateState } = useTableState();
+    // Default every tab to A–Z by contact name; clicking a column header overrides it.
+    const { state, updateState } = useTableState(10, { sortBy: "fullName", sortOrder: "asc" });
 
     // Default to 'my_clients'
     const [activeTab, setActiveTab] = useState<"my_clients" | "owner_clients" | "clients_by_service">("my_clients");

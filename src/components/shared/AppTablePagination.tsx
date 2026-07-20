@@ -71,6 +71,15 @@ export function AppTablePagination({
 
     const pageNumbers = getPageNumbers();
 
+    // Always include the active limit as an option. The default page size (10) is not
+    // one of the preset sizes, and Radix renders an empty trigger when `value` has no
+    // matching SelectItem — which left the control looking blank.
+    const pageSizeOptions = React.useMemo(() => {
+        const sizes = new Set([10, 25, 50, 80, 100]);
+        if (limit !== undefined) sizes.add(limit);
+        return [...sizes].sort((a, b) => a - b);
+    }, [limit]);
+
     return (
         <div className={cn("flex flex-col md:flex-row md:items-center justify-between py-4", className)}>
             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
@@ -85,7 +94,7 @@ export function AppTablePagination({
                                 <SelectValue placeholder={limit.toString()} />
                             </SelectTrigger>
                             <SelectContent>
-                                {[25, 50, 80, 100].map((size) => (
+                                {pageSizeOptions.map((size) => (
                                     <SelectItem key={size} value={size.toString()}>
                                         {size}
                                     </SelectItem>
