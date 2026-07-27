@@ -67,6 +67,10 @@ export interface StaffMember {
     services?: { serviceId: string; serviceName: string }[];
     role: "STAFF" | "ADMIN" | "SUPER_ADMIN" | "IT_ADMIN";
     isDepartmentHead?: boolean;
+    /** "Can view all clients": All Clients tab + full referral search. */
+    canReferAnyClient?: boolean;
+    /** DH-only: may this head grant client access to their team members. */
+    canGrantTeamClientAccess?: boolean;
     userStatus?: string;
 }
 

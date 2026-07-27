@@ -54,8 +54,55 @@ export const useGetAllClientsQuery = (tableParams?: Partial<TableStateParams>) =
     });
 };
 
+// Whether the logged-in user may search the full client list when raising a referral.
+// The AddReferral picker uses this to decide which client source to fetch.
+export const useCanReferAnyClientQuery = (options?: { enabled?: boolean }) => {
+    return useQuery({
+        queryKey: ["can-refer-any-client"],
+        queryFn: async () => {
+            const reqObj = {
+                url: `${getClientAPIUrl()}/can-refer-any-client`,
+                method: httpMethods.GET,
+                tokenRequired: true,
+            };
+            const res = await requestApi(reqObj);
+            const json = await res.json();
+            return json.data as { allowed: boolean; canGrantTeamClientAccess: boolean };
+        },
+        ...options,
+    });
+};
+
+// Full client list for the Add New Referral picker. Server-gated by the same
+// capability — only fetch it when `enabled` (i.e. the user is allowed), so a
+// non-permitted user never fires a request that would 403.
+export const useGetAllClientsForReferralQuery = (
+    tableParams?: Partial<TableStateParams>,
+    options?: { enabled?: boolean }
+) => {
+    return useQuery({
+        queryKey: ["all-clients-for-referral", tableParams],
+        queryFn: async () => {
+            const queryStr = buildQueryParams(tableParams);
+            const reqObj = {
+                url: `${getClientAPIUrl()}/all-for-referral?${queryStr}`,
+                method: httpMethods.GET,
+                tokenRequired: true,
+            };
+            const res = await requestApi(reqObj);
+            const json = await res.json();
+            return json.data;
+        },
+        placeholderData: (previousData) => previousData,
+        ...options,
+    });
+};
+
 // Fetch All Client Deals (Hubspot Clients)
-export const useGetAllClientDealsQuery = (tableParams?: Partial<TableStateParams>) => {
+export const useGetAllClientDealsQuery = (
+    tableParams?: Partial<TableStateParams>,
+    options?: { enabled?: boolean }
+) => {
     return useQuery({
         queryKey: ["all-client-deals", tableParams],
         queryFn: async () => {
@@ -71,6 +118,7 @@ export const useGetAllClientDealsQuery = (tableParams?: Partial<TableStateParams
             return json.data;
         },
         placeholderData: (previousData) => previousData,
+        ...options,
     });
 };
 

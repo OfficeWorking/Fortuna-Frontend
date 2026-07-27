@@ -156,7 +156,7 @@ function HubspotDealsTab() {
                     search={state.search}
                     isFetching={isFetching}
                     onSearchChange={(value) => updateState({ search: value })}
-                    searchPlaceholder="Search deals..."
+                    searchPlaceholder="Search clients..."
                     filterConfigs={[
                         {
                             key: "service",

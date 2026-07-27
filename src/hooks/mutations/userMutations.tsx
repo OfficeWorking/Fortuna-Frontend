@@ -55,6 +55,26 @@ export const useValidateMutation = ({ onSuccess }: { onSuccess: (data: any) => v
   return { validateMutation };
 };
 
+export const useSetTeamGrantAccessMutation = ({ onSuccess }: { onSuccess: (data: any) => void }) => {
+  const setTeamGrantAccessMutation = useMutation({
+    mutationFn: (data: { userId: string; canGrantTeamClientAccess: boolean }) => userAPI.setTeamGrantAccess(data),
+  });
+  useEffect(() => {
+    if (setTeamGrantAccessMutation.isSuccess) onSuccess(setTeamGrantAccessMutation.data);
+  }, [setTeamGrantAccessMutation.isSuccess]);
+  return { setTeamGrantAccessMutation };
+};
+
+export const useSetReferAnyClientAccessMutation = ({ onSuccess }: { onSuccess: (data: any) => void }) => {
+  const setReferAnyClientAccessMutation = useMutation({
+    mutationFn: (data: { userId: string; canReferAnyClient: boolean }) => userAPI.setReferAnyClientAccess(data),
+  });
+  useEffect(() => {
+    if (setReferAnyClientAccessMutation.isSuccess) onSuccess(setReferAnyClientAccessMutation.data);
+  }, [setReferAnyClientAccessMutation.isSuccess]);
+  return { setReferAnyClientAccessMutation };
+};
+
 export const useManageAdminRightsMutation = ({ onSuccess }: { onSuccess: (data: any) => void }) => {
   const manageAdminRightsMutation = useMutation({
     mutationFn: (data: { userId: string; newRole?: string; isDepartmentHead?: boolean }) => userAPI.manageAdminRights(data),

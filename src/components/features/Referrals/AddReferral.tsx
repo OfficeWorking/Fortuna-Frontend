@@ -10,7 +10,7 @@ import {
     removeServiceSelection,
     resetForm
 } from "@/stores/referralStore";
-import { useGetClientsByOwnerEmailQuery, fetchClientByExactEmailQuery } from "@/hooks/api/useClientQueries";
+import { useGetClientsByOwnerEmailQuery, fetchClientByExactEmailQuery, useCanReferAnyClientQuery, useGetAllClientsForReferralQuery } from "@/hooks/api/useClientQueries";
 import { useGetAllDepartmentsQuery } from "@/hooks/queries/departmentQueries";
 import { useGetServicesByDepartmentIdQuery } from "@/hooks/queries/serviceQueries";
 import { useEffect, useState } from "react";
@@ -54,6 +54,21 @@ export function AddReferral({ prepopulatedData, isMandatoryFlow: propIsMandatory
     // 3. Clients this staff member owns. Referral requests are removed on this branch,
     // so there is no longer an "approved to refer" set to fold in here.
     const ownedClients = myClientsData?.clients || [];
+
+    // 4. "Search any client" capability (per-staff grant, DH-per-dept grant, or admin+).
+    // When allowed, the picker searches the FULL client list instead of only owned clients.
+    const { data: canReferAnyData } = useCanReferAnyClientQuery();
+    const canReferAnyClient = canReferAnyData?.allowed === true;
+
+    const { data: allClientsData } = useGetAllClientsForReferralQuery(
+        { search: debouncedSearchQuery, page: 1, limit: 100 },
+        { enabled: canReferAnyClient }
+    );
+    const allReferralClients = allClientsData?.clients || [];
+
+    // What the picker actually offers: the full list when permitted, else owned only.
+    const pickerClients = canReferAnyClient ? allReferralClients : ownedClients;
+    const pickerSearchResults = canReferAnyClient ? allReferralClients : filteredClients;
 
     // Fetch up to 100 departments to ensure we get all active ones for the dropdown, bypassing default limit of 10
     const { data: departmentsData, isLoading: isDepartmentsLoading } = useGetAllDepartmentsQuery({ limit: 100, page: 1 } as any);
@@ -186,8 +201,8 @@ export function AddReferral({ prepopulatedData, isMandatoryFlow: propIsMandatory
                     <SelectClientStep
                         searchQuery={searchQuery}
                         setSearchQuery={setSearchQuery}
-                        filteredClients={filteredClients}
-                        myClients={ownedClients}
+                        filteredClients={pickerSearchResults}
+                        myClients={pickerClients}
                         selectedClient={selectedClient}
                         setSelectedClient={setSelectedClient}
                     />

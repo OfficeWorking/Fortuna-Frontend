@@ -46,3 +46,26 @@ export const updateDepartment = async (data: any) => {
     const res = await requestApi(reqObj);
     return await res.json();
 };
+
+// Department head: list own team members (with each member's client-access state).
+export const getMyTeam = async () => {
+    const reqObj = {
+        url: `${getDepartmentAPIUrl()}/my-team`,
+        method: httpMethods.GET,
+        tokenRequired: true,
+    };
+    const res = await requestApi(reqObj);
+    return await res.json();
+};
+
+// Department head: grant/revoke "view all clients" for one team member.
+export const setTeamMemberAccess = async (userId: string, canReferAnyClient: boolean) => {
+    const reqObj = {
+        url: `${getDepartmentAPIUrl()}/team-member-access`,
+        body: JSON.stringify({ userId, canReferAnyClient }),
+        method: httpMethods.PUT,
+        tokenRequired: true,
+    };
+    const res = await requestApi(reqObj);
+    return await res.json();
+};

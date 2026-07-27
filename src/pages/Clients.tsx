@@ -1,7 +1,7 @@
 import { useState } from "react";
 // import { Button } from "@/components/ui/button";
 import { AppTable } from "@/components/shared/AppTable";
-import { useGetClientsByOwnerEmailQuery, useGetClientsByDepartmentServicesQuery, useGetClientsByDepartmentHeadOwnersQuery } from "@/hooks/api/useClientQueries";
+import { useGetClientsByOwnerEmailQuery, useGetClientsByDepartmentServicesQuery, useGetAllClientDealsQuery, useCanReferAnyClientQuery } from "@/hooks/api/useClientQueries";
 import { useAuthStore } from "@/stores/auth";
 import { getClientAPIUrl, buildQueryParams } from "@/utils/apiUtils";
 import { requestApi } from "@/api/apiRequestClient";
@@ -9,6 +9,9 @@ import { httpMethods } from "@/constants/apiRequest";
 import { useGetConfigQuery } from "@/hooks/queries/configQueries";
 import { useTableState } from "@/hooks/useTableState";
 import { useGetTableFilterOptionsQuery } from "@/hooks/queries/filterQueries";
+import { openModal } from "@/stores/modalStore";
+import { ManageTeamAccessModal } from "@/components/features/Referrals/ManageTeamAccessModal";
+import { Users } from "lucide-react";
 import type { Client } from "@/types";
 import { clientColumns as columns } from "@/constants/clientConstants";
 
@@ -27,18 +30,26 @@ export default function Clients() {
     // owner) and their department clients.
     const isRegularStaff = userRole === "STAFF" && !currentUser?.isDepartmentHead;
 
+    // Effective "can view all clients" capability (admin+, or a granted user). Drives
+    // the "All Clients" tab; the /client-deals endpoint enforces the same rule.
+    // Also tells us whether this DH may manage their team's access.
+    const { data: capabilityData } = useCanReferAnyClientQuery();
+    const canSeeAllClients = capabilityData?.allowed === true;
+    const canManageTeamAccess = capabilityData?.canGrantTeamClientAccess === true;
+
     // Default every tab to A–Z by contact name; clicking a column header overrides it.
     const { state, updateState } = useTableState(10, { sortBy: "fullName", sortOrder: "asc" });
 
     // Default to 'my_clients'
-    const [activeTab, setActiveTab] = useState<"my_clients" | "owner_clients" | "clients_by_service">("my_clients");
+    const [activeTab, setActiveTab] = useState<"my_clients" | "clients_by_service" | "all_clients">("my_clients");
 
     const visibilityEnabled = configData?.data?.value?.enabled === true;
 
     // Queries
     const { data: myClientsResponse, isLoading: isLoadingMyClients, isFetching: isFetchingMyClients } = useGetClientsByOwnerEmailQuery(currentUser?.email, state);
-    const { data: ownerClientsResponse, isLoading: isLoadingOwnerClients, isFetching: isFetchingOwnerClients } = useGetClientsByDepartmentHeadOwnersQuery(state);
     const { data: deptClientsResponse, isLoading: isLoadingDeptClients, isFetching: isFetchingDeptClients } = useGetClientsByDepartmentServicesQuery(state);
+    // Every client deal in the system — only fetched for users with the capability (All Clients tab).
+    const { data: allClientsResponse, isLoading: isLoadingAllClients, isFetching: isFetchingAllClients } = useGetAllClientDealsQuery(state, { enabled: canSeeAllClients });
 
     // Determine data to show
     let displayClients: Client[] = [];
@@ -55,10 +66,10 @@ export default function Clients() {
         activeResponse = myClientsResponse;
         isLoading = isLoadingMyClients;
         isFetching = isFetchingMyClients;
-    } else if (activeTab === "owner_clients") {
-        activeResponse = ownerClientsResponse;
-        isLoading = isLoadingOwnerClients;
-        isFetching = isFetchingOwnerClients;
+    } else if (activeTab === "all_clients") {
+        activeResponse = allClientsResponse;
+        isLoading = isLoadingAllClients;
+        isFetching = isFetchingAllClients;
     } else {
         activeResponse = deptClientsResponse;
         isLoading = isLoadingDeptClients;
@@ -97,10 +108,10 @@ export default function Clients() {
             const res = await requestApi(reqObj);
             const json = await res.json();
             rawData = json.data;
-        } else if (activeTab === "owner_clients") {
+        } else if (activeTab === "all_clients") {
             const queryStr = buildQueryParams(fullParams);
             const reqObj = {
-                url: `${getClientAPIUrl()}/by-department-head?${queryStr}`,
+                url: `${getClientAPIUrl()}/client-deals?${queryStr}`,
                 method: httpMethods.GET,
                 tokenRequired: true,
             };
@@ -151,15 +162,6 @@ export default function Clients() {
                     >
                         My Clients
                     </button>
-                    <button
-                        onClick={() => setActiveTab("owner_clients")}
-                        className={`rounded-full px-6 transition-all text-sm font-medium ${activeTab === "owner_clients"
-                            ? "bg-gradient-to-r from-[#2B87C2] to-[#73C14F] text-white shadow-md"
-                            : "text-gray-500 hover:text-gray-700 hover:bg-gray-50"
-                            }`}
-                    >
-                        DH Clients
-                    </button>
                     {(visibilityEnabled || isRegularStaff) && (
                         <button
                             onClick={() => setActiveTab("clients_by_service")}
@@ -171,7 +173,31 @@ export default function Clients() {
                             Department Clients
                         </button>
                     )}
+                    {/* Department heads (and admins) can browse every client in the system. */}
+                    {canSeeAllClients && (
+                        <button
+                            onClick={() => setActiveTab("all_clients")}
+                            className={`rounded-full px-6 transition-all text-sm font-medium ${activeTab === "all_clients"
+                                ? "bg-gradient-to-r from-[#2B87C2] to-[#73C14F] text-white shadow-md"
+                                : "text-gray-500 hover:text-gray-700 hover:bg-gray-50"
+                                }`}
+                        >
+                            All Clients
+                        </button>
+                    )}
                 </div>
+
+                {/* Department head (whom the admin allowed): grant individual team members
+                    access to view all clients. Opens a picker — not a blanket toggle. */}
+                {canManageTeamAccess && (
+                    <button
+                        onClick={() => openModal(<ManageTeamAccessModal />, "Team client access", "Choose which of your team members can view all clients", "560px")}
+                        className="inline-flex items-center gap-2 h-11 px-5 rounded-full text-sm font-semibold text-[#2B87C2] bg-white border border-[#2B87C2]/30 shadow-sm hover:bg-[#2B87C2]/5 transition-all"
+                    >
+                        <Users className="w-4 h-4" />
+                        Manage team access
+                    </button>
+                )}
             </div>
 
             <div className="flex flex-col flex-1 w-full px-6">

@@ -31,6 +31,10 @@ export function CreateStaffModal() {
     const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
     const [selectedRole, setSelectedRole] = useState<"STAFF" | "ADMIN">("STAFF");
     const [isDepartmentHead, setIsDepartmentHead] = useState<boolean>(false);
+    // "Can view all clients" (All Clients tab + full referral search).
+    const [canReferAnyClient, setCanReferAnyClient] = useState<boolean>(false);
+    // DH-only: may this head grant client access to their own team members.
+    const [canGrantTeamClientAccess, setCanGrantTeamClientAccess] = useState<boolean>(false);
     const [formData, setFormData] = useState({
         fullName: "",
         phone: "",
@@ -110,7 +114,10 @@ export function CreateStaffModal() {
                 departmentIds: [selectedDeptId],
                 serviceIds: selectedServiceIds,
                 role: selectedRole,
-                isDepartmentHead: isDepartmentHead
+                isDepartmentHead: isDepartmentHead,
+                canReferAnyClient: canReferAnyClient,
+                // Only a department head can hold the team-grant capability.
+                canGrantTeamClientAccess: isDepartmentHead ? canGrantTeamClientAccess : false,
             }
         };
 
@@ -118,7 +125,9 @@ export function CreateStaffModal() {
     };
 
     return (
-        <form onSubmit={handleSubmit} className="bg-white p-8 space-y-6">
+        <form onSubmit={handleSubmit} className="bg-white flex flex-col min-h-0 flex-1 max-h-[85vh]">
+          {/* Scrollable field area — keeps the footer (Submit) always visible. */}
+          <div className="flex-1 overflow-y-auto min-h-0 p-8 pt-2 space-y-6">
             <div className="space-y-4">
                 {/* Department Selection */}
                 <div className="space-y-2">
@@ -224,6 +233,42 @@ export function CreateStaffModal() {
                     </div>
                 </div>
 
+                {/* Client-access options — shown only for department heads. */}
+                {isDepartmentHead && (
+                    <div className="flex flex-col gap-3 pl-9">
+                        <div className="flex items-center gap-3">
+                            <button
+                                type="button"
+                                role="checkbox"
+                                aria-checked={canReferAnyClient}
+                                onClick={() => setCanReferAnyClient(!canReferAnyClient)}
+                                className={`w-6 h-6 rounded-md border flex items-center justify-center transition-colors ${canReferAnyClient ? 'bg-[#73C14F] border-[#73C14F]' : 'border-gray-300 hover:border-gray-400'}`}
+                            >
+                                {canReferAnyClient && <Check size={16} className="text-white" />}
+                            </button>
+                            <div>
+                                <p className="text-sm font-bold text-[#1E293B]">Can view all clients</p>
+                                <p className="text-xs text-gray-500">Sees the All Clients tab and can search every client when raising a referral</p>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                            <button
+                                type="button"
+                                role="checkbox"
+                                aria-checked={canGrantTeamClientAccess}
+                                onClick={() => setCanGrantTeamClientAccess(!canGrantTeamClientAccess)}
+                                className={`w-6 h-6 rounded-md border flex items-center justify-center transition-colors ${canGrantTeamClientAccess ? 'bg-[#73C14F] border-[#73C14F]' : 'border-gray-300 hover:border-gray-400'}`}
+                            >
+                                {canGrantTeamClientAccess && <Check size={16} className="text-white" />}
+                            </button>
+                            <div>
+                                <p className="text-sm font-bold text-[#1E293B]">Can enable team to view all clients</p>
+                                <p className="text-xs text-gray-500">Lets this head grant individual team members access to view all clients</p>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
                 {/* Input Fields */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
@@ -297,7 +342,10 @@ export function CreateStaffModal() {
                 </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-6 border-t border-gray-50">
+          </div>
+
+            {/* Fixed footer — always visible without shrinking the window. */}
+            <div className="flex items-center justify-end gap-3 px-8 py-4 border-t border-gray-100 bg-white">
                 <Button
                     variant="ghost"
                     type="button"

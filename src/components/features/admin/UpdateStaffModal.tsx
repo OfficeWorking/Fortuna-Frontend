@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { X } from "lucide-react";
+import { X, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -29,6 +29,9 @@ interface UpdateStaffModalProps {
         userStatus?: string;
         phone?: string | null;
         designation?: string | null;
+        isDepartmentHead?: boolean;
+        canReferAnyClient?: boolean;
+        canGrantTeamClientAccess?: boolean;
     };
 }
 
@@ -46,6 +49,10 @@ export function UpdateStaffModal({ staff }: UpdateStaffModalProps) {
         email: staff.email,
         designation: staff.designation || ""
     });
+    // Client-access flags — initialised from the staff record so saving reflects,
+    // not clobbers, the current values.
+    const [canReferAnyClient, setCanReferAnyClient] = useState<boolean>(!!staff.canReferAnyClient);
+    const [canGrantTeamClientAccess, setCanGrantTeamClientAccess] = useState<boolean>(!!staff.canGrantTeamClientAccess);
 
     // Queries
     const { data: deptResponse, isLoading: isDeptsLoading } = useGetAllDepartmentsQuery({ limit: 100, page: 1 } as any);
@@ -103,14 +110,19 @@ export function UpdateStaffModal({ staff }: UpdateStaffModalProps) {
             designation: formData.designation.trim() || null,
             departmentIds: [selectedDeptId],
             serviceIds: selectedServiceIds,
-            role: staff.role
+            role: staff.role,
+            isDepartmentHead: staff.isDepartmentHead,
+            canReferAnyClient: canReferAnyClient,
+            canGrantTeamClientAccess: staff.isDepartmentHead ? canGrantTeamClientAccess : false,
         };
 
         updateUserMutation.mutate(payload);
     };
 
     return (
-        <form onSubmit={handleSubmit} className="bg-white p-8 space-y-6">
+        <form onSubmit={handleSubmit} className="bg-white flex flex-col min-h-0 flex-1 max-h-[85vh]">
+          {/* Scrollable field area — keeps the footer (Save) always visible. */}
+          <div className="flex-1 overflow-y-auto min-h-0 p-8 pt-2 space-y-6">
             <div className="space-y-4">
                 {/* Department Selection */}
                 <div className="space-y-2">
@@ -231,7 +243,45 @@ export function UpdateStaffModal({ staff }: UpdateStaffModalProps) {
                 </div>
             </div>
 
-            <div className="flex items-center justify-between pt-6 border-t border-gray-50">
+            {/* Client-access options — shown only for department heads. */}
+            {staff.isDepartmentHead && (
+                <div className="flex flex-col gap-3">
+                    <div className="flex items-center gap-3">
+                        <button
+                            type="button"
+                            role="checkbox"
+                            aria-checked={canReferAnyClient}
+                            onClick={() => setCanReferAnyClient(!canReferAnyClient)}
+                            className={`w-6 h-6 rounded-md border flex items-center justify-center transition-colors ${canReferAnyClient ? 'bg-[#73C14F] border-[#73C14F]' : 'border-gray-300 hover:border-gray-400'}`}
+                        >
+                            {canReferAnyClient && <Check size={16} className="text-white" />}
+                        </button>
+                        <div>
+                            <p className="text-sm font-bold text-[#1E293B]">Can view all clients</p>
+                            <p className="text-xs text-gray-500">Sees the All Clients tab and can search every client when raising a referral</p>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                        <button
+                            type="button"
+                            role="checkbox"
+                            aria-checked={canGrantTeamClientAccess}
+                            onClick={() => setCanGrantTeamClientAccess(!canGrantTeamClientAccess)}
+                            className={`w-6 h-6 rounded-md border flex items-center justify-center transition-colors ${canGrantTeamClientAccess ? 'bg-[#73C14F] border-[#73C14F]' : 'border-gray-300 hover:border-gray-400'}`}
+                        >
+                            {canGrantTeamClientAccess && <Check size={16} className="text-white" />}
+                        </button>
+                        <div>
+                            <p className="text-sm font-bold text-[#1E293B]">Can enable team to view all clients</p>
+                            <p className="text-xs text-gray-500">Lets this head grant individual team members access to view all clients</p>
+                        </div>
+                    </div>
+                </div>
+            )}
+          </div>
+
+            {/* Fixed footer — always visible without shrinking the window. */}
+            <div className="flex items-center justify-between px-8 py-4 border-t border-gray-100 bg-white">
                 <div className="flex items-center gap-2">
                     <Button
                         type="button"

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { RoleAccessLevel } from "@/constants/authConstants";
 import type { ColumnDef } from "@/components/shared/AppTable";
 import type { StaffMember } from "@/types";
 
@@ -13,7 +14,9 @@ export const getAdminStaffColumns = (
     onAccessChange: (id: string, newRole: any) => void,
     onDHChange: (id: string, isDepartmentHead: boolean) => void,
     onEditClick: (item: StaffMember) => void,
-    onActivityLogClick: (item: StaffMember) => void
+    onActivityLogClick: (item: StaffMember) => void,
+    onReferAnyClientChange?: (id: string, canReferAnyClient: boolean) => void,
+    onTeamGrantChange?: (id: string, canGrantTeamClientAccess: boolean) => void
 ): ColumnDef<StaffMember>[] => [
     { 
         header: "Name", 
@@ -121,6 +124,104 @@ export const getAdminStaffColumns = (
                         </span>
                     )}
                 </div>
+            );
+        }
+    },
+    {
+        // Admin switch: grants a staff member "view all clients" (All Clients tab +
+        // full referral search). Also reflects grants a department head made to their
+        // team. Only meaningful for STAFF (admins already can), so non-staff rows show a dash.
+        header: "Client Access",
+        headerClassName: "text-center",
+        cellClassName: "text-center",
+        gridWidth: "130px",
+        exportValue: (item) => (item.canReferAnyClient ? "Yes" : "No"),
+        cell: (item) => {
+            const canManage = RoleAccessLevel[userRole as keyof typeof RoleAccessLevel] >= RoleAccessLevel["ADMIN"];
+            const isStaff = item.role === "STAFF";
+            if (!isStaff) return <span className="text-gray-300">—</span>;
+            if (!canManage || !onReferAnyClientChange) {
+                return (
+                    <span className={cn("text-xs font-semibold", item.canReferAnyClient ? "text-[#73C14F]" : "text-gray-400")}>
+                        {item.canReferAnyClient ? "Yes" : "No"}
+                    </span>
+                );
+            }
+            return (
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <button
+                            type="button"
+                            role="switch"
+                            aria-checked={!!item.canReferAnyClient}
+                            onClick={() => onReferAnyClientChange(item.id, !item.canReferAnyClient)}
+                            className={cn(
+                                "relative inline-flex h-5 w-9 items-center rounded-full transition-colors",
+                                item.canReferAnyClient ? "bg-[#73C14F]" : "bg-gray-300"
+                            )}
+                        >
+                            <span
+                                className={cn(
+                                    "inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform",
+                                    item.canReferAnyClient ? "translate-x-4" : "translate-x-0.5"
+                                )}
+                            />
+                        </button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                        {item.canReferAnyClient
+                            ? "Can search all clients in a referral — click to revoke"
+                            : "Let this staff member search all clients in a referral"}
+                    </TooltipContent>
+                </Tooltip>
+            );
+        }
+    },
+    {
+        // Admin switch, department-heads only: may this head grant client access to
+        // their own team members. Non-DH rows show a dash (they have no team to manage).
+        header: "Team Access",
+        headerClassName: "text-center",
+        cellClassName: "text-center",
+        gridWidth: "120px",
+        exportValue: (item) => (item.isDepartmentHead ? (item.canGrantTeamClientAccess ? "Yes" : "No") : "—"),
+        cell: (item) => {
+            const canManage = RoleAccessLevel[userRole as keyof typeof RoleAccessLevel] >= RoleAccessLevel["ADMIN"];
+            if (!item.isDepartmentHead) return <span className="text-gray-300">—</span>;
+            if (!canManage || !onTeamGrantChange) {
+                return (
+                    <span className={cn("text-xs font-semibold", item.canGrantTeamClientAccess ? "text-[#73C14F]" : "text-gray-400")}>
+                        {item.canGrantTeamClientAccess ? "Yes" : "No"}
+                    </span>
+                );
+            }
+            return (
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <button
+                            type="button"
+                            role="switch"
+                            aria-checked={!!item.canGrantTeamClientAccess}
+                            onClick={() => onTeamGrantChange(item.id, !item.canGrantTeamClientAccess)}
+                            className={cn(
+                                "relative inline-flex h-5 w-9 items-center rounded-full transition-colors",
+                                item.canGrantTeamClientAccess ? "bg-[#73C14F]" : "bg-gray-300"
+                            )}
+                        >
+                            <span
+                                className={cn(
+                                    "inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform",
+                                    item.canGrantTeamClientAccess ? "translate-x-4" : "translate-x-0.5"
+                                )}
+                            />
+                        </button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                        {item.canGrantTeamClientAccess
+                            ? "Can manage their team's client access — click to revoke"
+                            : "Let this department head manage their team's client access"}
+                    </TooltipContent>
+                </Tooltip>
             );
         }
     },

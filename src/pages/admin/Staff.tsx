@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useManageAdminRightsMutation } from "@/hooks/mutations/userMutations";
+import { useManageAdminRightsMutation, useSetReferAnyClientAccessMutation, useSetTeamGrantAccessMutation } from "@/hooks/mutations/userMutations";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { AppTable } from "@/components/shared/AppTable";
@@ -72,13 +72,47 @@ export default function Staff() {
         manageAdminRightsMutation.mutate({ userId: id, isDepartmentHead });
     };
 
+    // Per-staff "search any client in a referral" grant (admin/super-admin only).
+    const { setReferAnyClientAccessMutation } = useSetReferAnyClientAccessMutation({
+        onSuccess: (data) => {
+            toast.success(data?.data?.msg || "Referral access updated");
+            if (refetchStaff) {
+                manualRefetch();
+            } else {
+                setRefetchStaff(true);
+            }
+        }
+    });
+
+    const handleReferAnyClientChange = (id: string, canReferAnyClient: boolean) => {
+        setReferAnyClientAccessMutation.mutate({ userId: id, canReferAnyClient });
+    };
+
+    // Department-head "may manage their team's client access" grant (admin only).
+    const { setTeamGrantAccessMutation } = useSetTeamGrantAccessMutation({
+        onSuccess: (data) => {
+            toast.success(data?.data?.msg || "Team access updated");
+            if (refetchStaff) {
+                manualRefetch();
+            } else {
+                setRefetchStaff(true);
+            }
+        }
+    });
+
+    const handleTeamGrantChange = (id: string, canGrantTeamClientAccess: boolean) => {
+        setTeamGrantAccessMutation.mutate({ userId: id, canGrantTeamClientAccess });
+    };
+
     const columns = getAdminStaffColumns(
         userRole || undefined,
         roles,
         handleAccessChange,
         handleDHChange,
         (item) => openModal(<UpdateStaffModal staff={item} />, `Update Staff - ${item.fullName}`, "Modify staff details", "700px"),
-        (item) => openModal(<ActivityLogModal staffId={item.id} />, `Activity Log - ${item.fullName}`, "View recent activity records", "800px")
+        (item) => openModal(<ActivityLogModal staffId={item.id} />, `Activity Log - ${item.fullName}`, "View recent activity records", "800px"),
+        handleReferAnyClientChange,
+        handleTeamGrantChange
     );
 
     return (

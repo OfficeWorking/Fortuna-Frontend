@@ -34,6 +34,30 @@ export const validateUser = async (data: { email: string }) => {
   return await res.json();
 };
 
+// Per-staff grant: admin/super-admin lets a staff member search all clients in a referral.
+// Admin: grant/revoke a department head's control over their team's client access.
+export const setTeamGrantAccess = async (data: { userId: string; canGrantTeamClientAccess: boolean }) => {
+  const reqObj = {
+    url: `${getUserAPIUrl()}/team-grant-access`,
+    body: JSON.stringify(data),
+    method: httpMethods.PUT,
+    tokenRequired: true,
+  };
+  const res = await requestApi(reqObj);
+  return await res.json();
+};
+
+export const setReferAnyClientAccess = async (data: { userId: string; canReferAnyClient: boolean }) => {
+  const reqObj = {
+    url: `${getUserAPIUrl()}/refer-any-client-access`,
+    body: JSON.stringify(data),
+    method: httpMethods.PUT,
+    tokenRequired: true,
+  };
+  const res = await requestApi(reqObj);
+  return await res.json();
+};
+
 export const manageAdminRights = async (data: { userId: string; newRole?: string; isDepartmentHead?: boolean }) => {
   const reqObj = {
     url: `${getUserAPIUrl()}/staff-rights`,
