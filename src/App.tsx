@@ -24,7 +24,6 @@ import Staff from "./pages/admin/Staff.tsx";
 import Tickets from "./pages/admin/Tickets.tsx";
 import AdminClients from "./pages/admin/Clients.tsx";
 import AdminReferrals from "./pages/admin/Referrals.tsx";
-// import HubspotDeals from "./pages/HubspotDeals.tsx";
 import AdminHubspotDeals from "./pages/admin/HubspotDeals.tsx";
 import AllReports from "./pages/admin/AllReports.tsx";
 import MyReports from "./pages/MyReports.tsx";
@@ -51,7 +50,6 @@ const router = createBrowserRouter(
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/referrals" element={<Referrals />} />
         <Route path="/clients" element={<Clients />} />
-        {/* <Route path="/hubspot-deals" element={<HubspotDeals />} /> */}
         <Route path="/activity-log" element={<ActivityLog />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/uploads" element={<Uploads />} />
